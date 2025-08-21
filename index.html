@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora Comandes</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; margin: 15px; }
+  #totalDisplay { font-size: 28px; font-weight: bold; margin-bottom: 15px; display: block; }
+  #numeroComanda { font-size: 18px; margin-bottom: 15px; display: block; }
+  .product-btn { 
+    font-size: 18px; 
+    padding: 15px; 
+    margin: 8px auto; 
+    border-radius: 10px; 
+    width: 90%;
+    max-width: 350px;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+  }
+  .count { 
+    background: grey; 
+    color: #fff; 
+    border-radius: 50%; 
+    width: 30px; 
+    height: 30px; 
+    display: flex;
+    justify-content: center; 
+    align-items: center; 
+    font-weight: bold;
+    margin-left: 5px;
+  }
+  .price { color: grey; min-width: 50px; text-align: right; margin-left: auto; margin-right: 5px; }
+  .btn-group { display: flex; justify-content: center; margin-top: 15px; gap: 15px; }
+  .btn-group button { 
+    flex: 1; 
+    max-width: 160px; 
+    padding: 15px; 
+    font-size: 18px; 
+    text-transform: uppercase; 
+    border: none;
+    border-radius: 10px;
+    background-color: #d3d3d3;
+    transition: transform 0.1s;
+  }
+  .btn-group button:active {
+    transform: scale(0.97);
+  }
+  .bold-title { font-weight: bold; }
+  #seccioFinal { margin-top: 30px; }
+  ul { list-style: none; padding-left: 0; }
+  #finalTorn { display: block; margin-top: 15px; border-top: 1px solid #ccc; padding-top: 15px; }
+</style>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+</head>
+<body>
+
+<span id="totalDisplay">0,00 €</span>
+<span id="numeroComanda">Comanda num: 0</span>
+
+<button class="product-btn" onclick="afegeix('CERVESA', 3.00)"><span class="bold-title">CERVESA</span> <span class="price">3,00€</span> <span class="count" id="countCERVESA">0</span></button>
+<button class="product-btn" onclick="afegeix('CUBATA', 6.00)"><span class="bold-title">CUBATA</span> <span class="price">6,00€</span> <span class="count" id="countCUBATA">0</span></button>
+<button class="product-btn" onclick="afegeix('COPA', 4.00)"><span class="bold-title">COPA</span> <span class="price">4,00€</span> <span class="count" id="countCOPA">0</span></button>
+<button class="product-btn" onclick="afegeix('XUPITOS', 6.00)"><span class="bold-title">XUPITOS</span> <span class="price">6,00€</span> <span class="count" id="countXUPITOS">0</span></button>
+<button class="product-btn" onclick="afegeix('AIGUA', 2.00)"><span class="bold-title">AIGUA</span> <span class="price">2,00€</span> <span class="count" id="countAIGUA">0</span></button>
+<button class="product-btn" onclick="afegeix('ENTREPA', 4.50)"><span class="bold-title">ENTREPA</span> <span class="price">4,50€</span> <span class="count" id="countENTREPA">0</span></button>
+
+<div class="btn-group">
+  <button onclick="desferUltim()">←</button>
+  <button onclick="resetComanda()">OK</button>
+</div>
+
+<div id="seccioFinal">
+  <div id="finalTorn">
+    <p id="resumTorn">Total comandes: 0 | Total euros: 0,00 €</p>
+    <ul id="detallTorn"></ul>
+  </div>
+
+  <button onclick="finalTorn()">TANCAR TORN</button>
+</div>
+
+<script>
+let total = 0;
+let comandaHist = [];
+let resumComanda = { 'CERVESA': 0, 'CUBATA': 0, 'COPA': 0, 'XUPITOS': 0, 'AIGUA': 0, 'ENTREPA': 0 };
+let totalComandes = 0;
+let acumulatArticles = { 'CERVESA': 0, 'CUBATA': 0, 'COPA': 0, 'XUPITOS': 0, 'AIGUA': 0, 'ENTREPA': 0 };
+let acumulatEuros = 0;
+
+function actualitzaTotalDisplay() {
+  document.getElementById('totalDisplay').innerText = total.toFixed(2) + ' €';
+}
+
+function actualitzaNumeroComanda() {
+  document.getElementById('numeroComanda').innerText = 'Comanda num: ' + totalComandes;
+}
+
+function actualitzaCountColor(article) {
+  const countEl = document.getElementById('count' + article);
+  countEl.style.background = resumComanda[article] > 0 ? 'green' : 'grey';
+}
+
+function actualitzaInforme() {
+  let detall = document.getElementById('detallTorn');
+  detall.innerHTML = '';
+  const ordre = ['CERVESA', 'CUBATA', 'COPA', 'XUPITOS', 'AIGUA', 'ENTREPA'];
+  ordre.forEach(article => {
+    let li = document.createElement('li');
+    li.innerText = article + ': ' + acumulatArticles[article] + ' unitats';
+    detall.appendChild(li);
+  });
+  document.getElementById('resumTorn').innerText = 'Total comandes: ' + totalComandes + ' | Total euros: ' + acumulatEuros.toFixed(2) + ' €';
+}
+
+function afegeix(article, preu) {
+  total += preu;
+  comandaHist.push({article, preu});
+  resumComanda[article]++;
+  document.getElementById('count' + article).innerText = resumComanda[article];
+  actualitzaCountColor(article);
+  actualitzaTotalDisplay();
+}
+
+function desferUltim() {
+  if (comandaHist.length === 0) return;
+  let ultim = comandaHist.pop();
+  total -= ultim.preu;
+  resumComanda[ultim.article]--;
+  document.getElementById('count' + ultim.article).innerText = resumComanda[ultim.article];
+  actualitzaCountColor(ultim.article);
+  actualitzaTotalDisplay();
+}
+
+function resetComanda() {
+  if (comandaHist.length > 0) {
+    totalComandes++;
+    for (let article in resumComanda) acumulatArticles[article] += resumComanda[article];
+    acumulatEuros += total;
+  }
+  total = 0;
+  comandaHist = [];
+  for (let article in resumComanda) {
+    resumComanda[article] = 0;
+    document.getElementById('count' + article).innerText = 0;
+    actualitzaCountColor(article);
+  }
+  actualitzaTotalDisplay();
+  actualitzaNumeroComanda();
+  actualitzaInforme();
+}
+
+function finalTorn() {
+  total = 0;
+  totalComandes = 0;
+  comandaHist = [];
+  for (let article in resumComanda) {
+    resumComanda[article] = 0;
+    document.getElementById('count' + article).innerText = 0;
+    actualitzaCountColor(article);
+    acumulatArticles[article] = 0;
+  }
+  acumulatEuros = 0;
+  actualitzaTotalDisplay();
+  actualitzaNumeroComanda();
+  actualitzaInforme();
+}
+
+actualitzaInforme();
+</script>
+</body>
+</html>
